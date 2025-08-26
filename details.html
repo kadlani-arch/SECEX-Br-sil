@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details</title>
+    <style>
+        body { 
+            font-family: 'Arial', sans-serif; 
+            background-color: #f4f4f9; 
+            padding: 20px; 
+            line-height: 1.6; 
+        }
+        .container { 
+            max-width: 900px; 
+            margin: auto; 
+            background: #fff; 
+            padding: 30px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+        h1 { 
+            text-align: center; 
+            color: #007BFF; 
+            margin-bottom: 20px; 
+        }
+        h2 { 
+            border-bottom: 2px solid #ddd; 
+            padding-bottom: 5px; 
+            color: #333; 
+            margin-top: 30px; 
+        }
+        ul { 
+            list-style-type: none; 
+            padding-left: 0; 
+        }
+        li { 
+            background: #f9f9f9; 
+            margin-bottom: 10px; 
+            padding: 10px; 
+            border-left: 4px solid #007BFF; 
+        }
+        #details-container p { 
+            margin-bottom: 20px; 
+        }
+        a { 
+            color: #007BFF; 
+            text-decoration: none; 
+        }
+        a:hover { 
+            text-decoration: underline; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="product-title">Loading Details...</h1>
+        <div id="details-container">
+            <p id="loading-message">Searching for information...</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const productName = urlParams.get('produto');
+            const detailsContainer = document.getElementById('details-container');
+            const productTitle = document.getElementById('product-title');
+
+            const titleMap = {
+                'Informações gerais sobre a investigação de defesa comercial': 'General information about the trade defense investigation',
+                'Processos': 'Processes',
+                'Documentos públicos da investigação': 'Public documents of the investigation',
+                'Resumos do caso': 'Case summaries',
+                'Questionários': 'Questionnaires',
+                'Prazo para resposta aos questionários': 'Deadline for answering questionnaires',
+                'Situação Atual da investigação': 'Current status of the investigation',
+                'Elaboração de Nota Técnica de Fatos Essenciais': 'Elaboration of Technical Note on Essential Facts'
+            };
+
+            if (!productName) {
+                productTitle.textContent = 'No product selected.';
+                detailsContainer.innerHTML = '<p>Please return to the main page to select a product.</p>';
+                return;
+            }
+
+            productTitle.textContent = decodeURIComponent(productName);
+
+            fetch('india_data.json')
+                .then(response => response.json())
+                .then(data => {
+                    const product = data.find(item => item['PRODUTO'] === decodeURIComponent(productName));
+
+                    if (product && product.DETALHES) {
+                        detailsContainer.innerHTML = '';
+                        
+                        for (const key in product.DETALHES) {
+                            const sectionTitle = document.createElement('h2');
+                            // Translate section title using the map
+                            sectionTitle.textContent = titleMap[key] || key;
+                            detailsContainer.appendChild(sectionTitle);
+
+                            const content = product.DETALHES[key];
+                            if (Array.isArray(content)) {
+                                const list = document.createElement('ul');
+                                content.forEach(item => {
+                                    const listItem = document.createElement('li');
+                                    if (typeof item === 'object' && item.text) {
+                                        if (item.url) {
+                                            const link = document.createElement('a');
+                                            link.href = item.url;
+                                            link.textContent = item.text;
+                                            link.target = '_blank';
+                                            listItem.appendChild(link);
+                                        } else {
+                                            listItem.textContent = item.text;
+                                        }
+                                    } else {
+                                        listItem.textContent = item;
+                                    }
+                                    list.appendChild(listItem);
+                                });
+                                detailsContainer.appendChild(list);
+                            } else {
+                                const paragraph = document.createElement('p');
+                                paragraph.textContent = content;
+                                detailsContainer.appendChild(paragraph);
+                            }
+                        }
+                    } else {
+                        detailsContainer.innerHTML = '<p>Details not found for this product.</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading data:', error);
+                    detailsContainer.innerHTML = `<p>Error loading data: ${error.message}</p>`;
+                });
+        });
+    </script>
+</body>
+</html>

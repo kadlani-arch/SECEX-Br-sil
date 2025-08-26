@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>India Data</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        #data-table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 12px; border: 1px solid #ddd; }
+        th { background-color: #007BFF; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        tr:hover { background-color: #e9e9e9; }
+        #loading-status { text-align: center; margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Trade Defense Data </h1>
+        <div id="data-table-container">
+            <table id="india-data-table">
+                <thead>
+                    <tr></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <p id="loading-status">Loading data...</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const headerMap = {
+                'PRODUTO': 'PRODUCT',
+                'INVESTIGAÇÃO': 'INVESTIGATION',
+                'ORIGEM': 'ORIGIN',
+                'COORDENAÇÃO RESPONSÁVEL': 'RESPONSIBLE COORDINATION'
+            };
+            //india_data.json
+            fetch('phosphates_data.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const tableHead = document.querySelector('#india-data-table thead tr');
+                    const tableBody = document.querySelector('#india-data-table tbody');
+                    const statusMessage = document.getElementById('loading-status');
+                    
+                    if (data.length === 0) {
+                        statusMessage.textContent = 'No data found.';
+                        return;
+                    }
+
+                    const headers = Object.keys(data[0]).filter(header => header !== 'URL_PRODUIT' && header !== 'DETALHES');
+                    tableHead.innerHTML = '';
+                    headers.forEach(headerText => {
+                        const th = document.createElement('th');
+                        // Translate header using the map
+                        const translatedHeader = headerMap[headerText] || headerText.replace('_', ' ').toUpperCase();
+                        th.textContent = translatedHeader;
+                        tableHead.appendChild(th);
+                    });
+
+                    tableBody.innerHTML = '';
+                    data.forEach(item => {
+                        const row = document.createElement('tr');
+                        headers.forEach(header => {
+                            const td = document.createElement('td');
+                            
+                            if (header === 'PRODUTO') {
+                                const link = document.createElement('a');
+                                link.href = `details.html?produto=${encodeURIComponent(item[header])}`;
+                                link.textContent = item[header];
+                                td.appendChild(link);
+                            } else {
+                                td.textContent = item[header];
+                            }
+                            row.appendChild(td);
+                        });
+                        tableBody.appendChild(row);
+                    });
+
+                    statusMessage.textContent = `${data.length} record(s) found.`;
+                })
+                .catch(error => {
+                    const statusMessage = document.getElementById('loading-status');
+                    statusMessage.textContent = `Error loading data: ${error.message}. Make sure to run the scraping script first.`;
+                    console.error('Error:', error);
+                });
+        });
+    </script>
+</body>
+</html>
